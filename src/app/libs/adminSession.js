@@ -65,6 +65,7 @@ export function attachAdminCookie(response, user, request) {
       username: user.username,
       emp_id: user.emp_id ?? null,
       emp_nombre: user.emp_nombre ?? "",
+      emp_turno: user.emp_turno ?? "",
       exp: Date.now() + MAX_AGE * 1000,
     }),
     cookieOptions(request, MAX_AGE),

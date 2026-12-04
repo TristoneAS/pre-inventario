@@ -1,7 +1,19 @@
 import { connection } from "next/server";
 import { requireAdmin } from "../../libs/adminSession";
+import { excelResponse } from "../../libs/excel";
 import { inventario } from "../../libs/inventario";
 import { inventarioDeConsulta } from "../../libs/inventarios";
+
+const MATERIAL_COLUMNS = [
+  { key: "material_id", label: "material id" },
+  { key: "material", label: "material" },
+  { key: "material_description", label: "material description" },
+  { key: "stock", label: "stock" },
+  { key: "unidad_medida", label: "unidad medida" },
+  { key: "storage_location", label: "storage location" },
+  { key: "storage_unit", label: "storage unit" },
+  { key: "special_stock", label: "special stock" },
+];
 
 const PAGE_SIZES = new Set([10, 30, 50, 100]);
 
@@ -31,6 +43,9 @@ export async function GET(request) {
     );
   }
   if (!ciclo) {
+    if (searchParams.get("format") === "xlsx") {
+      return Response.json({ error: "Seleccione un inventario" }, { status: 400 });
+    }
     return Response.json({ total: 0, page: 1, pageSize, rows: [], inventario: null });
   }
   const filters = ["inventario_id = ?"];
@@ -50,6 +65,22 @@ export async function GET(request) {
   const where = `WHERE ${filters.join(" AND ")}`;
 
   try {
+    if (searchParams.get("format") === "xlsx") {
+      const [rows] = await inventario.query(
+        `SELECT material_id, storage_location, material, material_description,
+                unidad_medida, stock, storage_unit, special_stock
+         FROM material ${where}
+         ORDER BY material_id ASC`,
+        filterParams,
+      );
+      return excelResponse({
+        filename: "foto.xlsx",
+        sheetName: "Foto",
+        columns: MATERIAL_COLUMNS,
+        rows,
+      });
+    }
+
     const [countRows] = await inventario.query(
       `SELECT COUNT(*) AS total FROM material ${where}`,
       filterParams,

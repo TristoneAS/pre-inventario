@@ -13,6 +13,7 @@ export async function GET() {
       emp_id: session.emp_id ?? null,
       emp_nombre: session.emp_nombre || session.username,
       emp_alias: session.username,
+      emp_turno: session.emp_turno || "",
       acc_inventario: null,
       permissions: ["capture", "audit", "admin"],
       isAdmin: true,

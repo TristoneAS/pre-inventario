@@ -1,0 +1,15 @@
+.rueda {
+  width: 46px;
+  height: 46px;
+  margin: 4px auto 18px;
+  border: 4px solid #e3e8ee;
+  border-top-color: #1976d2;
+  border-radius: 50%;
+  animation: girar 0.7s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}

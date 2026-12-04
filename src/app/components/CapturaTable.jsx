@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Buscando, { useMarcaBusqueda } from "./Buscando";
 import styles from "./CapturaTable.module.css";
 
 const COLUMNS = [
@@ -55,6 +56,7 @@ export default function CapturaTable() {
   const [error, setError] = useState("");
   const [inventarios, setInventarios] = useState([]);
   const [inventarioId, setInventarioId] = useState("");
+  const espera = useMarcaBusqueda();
 
   useEffect(() => {
     let active = true;
@@ -80,9 +82,12 @@ export default function CapturaTable() {
       setRows([]);
       setTotal(0);
       setLoading(false);
+      espera.cerrar();
       return undefined;
     }
     const controller = new AbortController();
+    const cancelado = { current: false };
+    const cerrarAviso = espera.preparar(cancelado);
 
     async function load() {
       setLoading(true);
@@ -109,13 +114,18 @@ export default function CapturaTable() {
         if (err.name === "AbortError") return;
         setError(err instanceof Error ? err.message : "Error de consulta");
       } finally {
+        cerrarAviso(true);
         if (!controller.signal.aborted) setLoading(false);
       }
     }
 
     load();
-    return () => controller.abort();
-  }, [query, page, pageSize, inventarioId]);
+    return () => {
+      cancelado.current = true;
+      controller.abort();
+      cerrarAviso(false);
+    };
+  }, [query, page, pageSize, inventarioId, espera.tick, espera.preparar, espera.cerrar]);
 
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);
@@ -123,6 +133,7 @@ export default function CapturaTable() {
 
   function buscar(event) {
     event.preventDefault();
+    espera.marcar();
     setPage(1);
     setQuery(draft.trim());
   }
@@ -156,31 +167,19 @@ export default function CapturaTable() {
   }
 
   return (
-    <section className={styles.card}>
-      <div className={styles.head}>
-        <div className={styles.titleRow}>
-          <h1>Consulta de Capturas</h1>
-          <span className={styles.badge}>
-            {total.toLocaleString("es-MX")} registros
-          </span>
-        </div>
-        <p className={styles.hint}>
-          Elija el inventario para ver solo sus capturas.
-        </p>
-      </div>
+    <section className={styles.screen}>
+      <h1>Consulta Capturas</h1>
 
-      <label className={styles.period}>
-        Inventario
+      <form className={styles.bar} onSubmit={buscar}>
         <select
+          aria-label="Inventario"
           value={inventarioId}
           onChange={(event) => {
             setPage(1);
             setInventarioId(event.target.value);
           }}
         >
-          {inventarios.length === 0 ? (
-            <option value="">Sin inventarios</option>
-          ) : null}
+          {inventarios.length === 0 ? <option value="">Sin inventarios</option> : null}
           {inventarios.map((item) => (
             <option key={item.inventario_id} value={item.inventario_id}>
               {item.nombre}
@@ -188,30 +187,42 @@ export default function CapturaTable() {
             </option>
           ))}
         </select>
-      </label>
-
-      <form className={styles.searchRow} onSubmit={buscar}>
         <input
           type="search"
           value={draft}
-          placeholder="Buscar por serial, material, rack, empleado, ubicación..."
+          aria-label="Buscar capturas"
+          placeholder="Buscar"
           onChange={(event) => setDraft(event.target.value)}
         />
-        <button type="submit">BUSCAR</button>
+        <button type="submit">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"
+            />
+          </svg>
+          Buscar
+        </button>
         <button
           type="button"
           className={styles.excel}
           onClick={descargar}
-          disabled={downloading || !inventarioId}
+          disabled={downloading || !inventarioId || total === 0}
         >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M5 20h14v-2H5v2zM11 4v8.17L8.41 9.59 7 11l5 5 5-5-1.41-1.41L13 12.17V4h-2z"
+            />
+          </svg>
           {downloading ? "Descargando..." : "Descargar Excel"}
         </button>
       </form>
 
-      {error ? <p className={styles.message}>{error}</p> : null}
+      {error ? <p className={styles.error}>{error}</p> : null}
 
-      <div className={styles.wrap}>
-        <table className={styles.table}>
+      <div className={styles.sheet}>
+        <table>
           <thead>
             <tr>
               {COLUMNS.map((column) => (
@@ -232,13 +243,13 @@ export default function CapturaTable() {
       </div>
 
       {!error && !loading && rows.length === 0 ? (
-        <p className={styles.empty}>No hay registros en captura.</p>
+        <p className={styles.note}>Sin registros.</p>
       ) : null}
-      {loading ? <p className={styles.empty}>Cargando capturas...</p> : null}
+      {loading ? <p className={styles.note}>Cargando...</p> : null}
 
-      <div className={styles.pager}>
+      <div className={styles.foot}>
         <label>
-          Registros por página
+          Filas
           <select
             value={pageSize}
             onChange={(event) => {
@@ -256,7 +267,7 @@ export default function CapturaTable() {
           {from.toLocaleString("es-MX")}–{to.toLocaleString("es-MX")} de{" "}
           {total.toLocaleString("es-MX")}
         </span>
-        <div className={styles.pages}>
+        <div className={styles.footPages}>
           <button
             type="button"
             onClick={() => setPage((current) => Math.max(1, current - 1))}
@@ -277,6 +288,7 @@ export default function CapturaTable() {
           </button>
         </div>
       </div>
+      <Buscando abierto={espera.abierta} />
     </section>
   );
 }

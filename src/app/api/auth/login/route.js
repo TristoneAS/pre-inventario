@@ -16,9 +16,11 @@ export async function POST(request) {
     }
 
     const [rows] = await empleados.query(
-      `SELECT e.emp_id, e.emp_nombre, e.emp_alias, e.emp_activo, a.acc_inventario
+      `SELECT e.emp_id, e.emp_nombre, e.emp_alias, e.emp_activo, a.acc_inventario,
+              t.turno_descripcion
        FROM del_empleados e
        LEFT JOIN del_accesos a ON a.acc_id = e.emp_id
+       LEFT JOIN del_turnos t ON t.id_turno = e.emp_turno
        WHERE e.emp_id = ?
        LIMIT 1`,
       [Number(empId)],
@@ -49,6 +51,7 @@ export async function POST(request) {
         emp_id: empleado.emp_id,
         emp_nombre: empleado.emp_nombre,
         emp_alias: empleado.emp_alias,
+        emp_turno: empleado.turno_descripcion || "",
         acc_inventario: accessLevel,
         permissions,
         isAdmin: false,

@@ -145,6 +145,26 @@
   font-size: 22px;
 }
 
+.dialogInput {
+  width: 100%;
+  height: 44px;
+  margin: 8px 0 16px;
+  padding: 0 12px;
+  border: 1px solid #d5dbe3;
+  border-radius: 8px;
+  background: #fff;
+  color: #172033;
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+}
+
+.dialogInput:focus {
+  outline: none;
+  border-color: #1976d2;
+  box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.16);
+}
+
 .dialog p {
   min-height: 22px;
   margin: 0 0 18px;
@@ -294,31 +314,44 @@
   height: 24px;
 }
 
-.topTitle {
+.sessionName {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 20px;
-  font-weight: 500;
-  line-height: 1.6;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
   white-space: nowrap;
   text-overflow: ellipsis;
+  text-transform: uppercase;
 }
 
-.session {
-  display: flex;
+.logoutButton {
+  display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 8px;
-  font-size: 16px;
-}
-
-.session button {
-  border: 0;
+  gap: 6px;
+  height: 34px;
+  margin-left: 12px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 4px;
   background: transparent;
   color: #fff;
   font: inherit;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
+}
+
+.logoutButton svg {
+  width: 18px;
+  height: 18px;
+}
+
+.logoutButton:hover {
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .layout {
@@ -364,13 +397,21 @@
   height: auto;
 }
 
-.navLabel {
+.navLabel,
+.navLabelAdmin {
   margin: 2px 10px 10px;
   color: #8b98a5;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.navLabelAdmin {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+  color: #8a4b08;
 }
 
 .sidebarOpen {
@@ -570,83 +611,340 @@
   color: #8a4b08;
 }
 
-.inventarioForm {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-}
-
-.inventarioForm input {
-  flex: 1;
-  min-width: min(280px, 100%);
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid #d5dbe3;
-  border-radius: 4px;
-  font: inherit;
-  font-size: 15px;
-}
-
-.inventarioList {
+.inventarios {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 16px;
+  width: 100%;
 }
 
-.inventarioList li {
+.inventarios h1 {
+  margin: 0;
+  color: #172033;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.inventarioCrear {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid #d5dbe3;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(23, 32, 51, 0.06);
+}
+
+.inventarioCrear:focus-within {
+  border-color: #1976d2;
+  box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.16);
+}
+
+.inventarioCrear input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: #172033;
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+.inventarioCrear button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #1976d2;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(25, 118, 210, 0.35);
+  cursor: pointer;
+}
+
+.inventarioCrear button svg {
+  width: 20px;
+  height: 20px;
+}
+
+.inventarioCrear button:hover:not(:disabled) {
+  background: #1565c0;
+}
+
+.inventarioCrear button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.fotoBarra {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid #e6eaf0;
+  gap: 8px;
+  width: 100%;
+  padding: 6px;
+  border: 1px solid #d5dbe3;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(23, 32, 51, 0.06);
+}
+
+.fotoNombre {
+  flex: 1 1 180px;
+  min-width: 0;
+  padding: 0 12px;
+  overflow: hidden;
+  color: #172033;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fotoAcciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.fotoBoton,
+.fotoBotonListo,
+.fotoLimpiar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fotoBoton,
+.fotoBotonListo {
+  padding: 0 18px;
+  border: 0;
+}
+
+.fotoBoton {
+  background: #1976d2;
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(25, 118, 210, 0.35);
+}
+
+.fotoBoton:hover:not(:disabled) {
+  background: #1565c0;
+}
+
+.fotoBotonListo {
+  background: #e8f5e9;
+  color: #1b5e20;
+}
+
+.fotoBoton svg,
+.fotoBotonListo svg,
+.fotoLimpiar svg {
+  width: 20px;
+  height: 20px;
+}
+
+.fotoLimpiar {
+  width: 44px;
+  padding: 0;
+  border: 1px solid #c62828;
+  background: #fff;
+  color: #c62828;
+}
+
+.fotoLimpiar:hover:not(:disabled) {
+  background: #fdecea;
+}
+
+.fotoBoton:disabled,
+.fotoBotonListo:disabled,
+.fotoLimpiar:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.inventarioVacio {
+  margin: 0;
+  color: #667585;
+  font-size: 14px;
+}
+
+.inventarioTablaWrap {
+  width: 100%;
+  overflow: auto;
+  border: 1px solid #e3e8ee;
   border-radius: 8px;
   background: #fff;
 }
 
-.inventarioList strong {
-  display: block;
-  color: #172033;
-  font-size: 16px;
+.inventarioTabla {
+  width: 100%;
+  border-collapse: collapse;
 }
 
-.inventarioList li span {
-  color: #667585;
+.inventarioTabla th {
+  padding: 12px 16px;
+  background: #f4f7fb;
+  color: #5c6b7a;
   font-size: 13px;
-}
-
-.inventarioList button,
-.inventarioActivo {
-  height: 36px;
-  padding: 0 16px;
-  border-radius: 4px;
-  font: inherit;
-  font-size: 14px;
   font-weight: 700;
+  text-align: left;
+  border-bottom: 2px solid #1976d2;
+  white-space: nowrap;
 }
 
-.inventarioList button {
-  border: 1px solid #1976d2;
-  background: #1976d2;
-  color: #fff;
+.inventarioTabla td {
+  padding: 10px 16px;
+  border-bottom: 1px solid #eef2f6;
+  color: #172033;
+  font-size: 15px;
+}
+
+.inventarioTabla tr:last-child td {
+  border-bottom: 0;
+}
+
+.inventarioTabla th:last-child,
+.inventarioTabla td:last-child {
+  width: 148px;
+  text-align: right;
+}
+
+.inventarioFilaActiva td {
+  background: #f7fbff;
+}
+
+.inventarioAcciones {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.iconoAccion,
+.iconoActivo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid #d5dbe3;
+  border-radius: 6px;
+  background: #fff;
+  color: #1976d2;
+}
+
+.iconoAccion {
   cursor: pointer;
 }
 
-.inventarioList button:disabled {
+.iconoAccion svg,
+.iconoActivo svg {
+  width: 18px;
+  height: 18px;
+}
+
+.iconoAccion:hover:not(:disabled) {
+  background: #e3f2fd;
+}
+
+.iconoAccion:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.iconoEliminar {
+  color: #c62828;
+}
+
+.iconoEliminar:hover:not(:disabled) {
+  background: #fdecea;
+}
+
+.iconoActivo {
+  border-color: #1976d2;
+  background: #1976d2;
+  color: #fff;
+}
+
+.dialogDanger h2 {
+  color: #c62828;
+}
+
+.confirmActions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.confirmCancel,
+.confirmOk,
+.confirmDanger {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.confirmCancel {
+  border: 1px solid #c5ced6;
+  background: #fff;
+  color: #526070;
+}
+
+.confirmOk {
+  border: 0;
+  background: #1976d2;
+  color: #fff;
+}
+
+.confirmDanger {
+  border: 0;
+  background: #c62828;
+  color: #fff;
+}
+
+.confirmCancel:disabled,
+.confirmOk:disabled,
+.confirmDanger:disabled {
   opacity: 0.6;
   cursor: wait;
 }
 
-.inventarioActivo {
-  display: inline-flex;
-  align-items: center;
-  background: #e3f2fd;
-  color: #0d47a1;
+@media (max-width: 600px) {
+  .inventarioCrear {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .inventarioCrear button {
+    width: 100%;
+  }
 }
 
 @media (min-width: 900px) {

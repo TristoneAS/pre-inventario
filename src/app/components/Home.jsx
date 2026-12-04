@@ -12,6 +12,17 @@ import styles from "../page.module.css";
 
 const SESSION_KEY = "preinventario_user";
 
+function nombreSesion(user) {
+  const nombre = String(user?.emp_nombre || user?.emp_alias || "").trim();
+  const id = user?.emp_id ? String(user.emp_id) : "";
+  const turno = String(user?.emp_turno || "").trim();
+  const partes = [];
+  if (id) partes.push(`Empleado ${id}`);
+  if (nombre) partes.push(nombre);
+  if (turno) partes.push(`Turno ${turno}`);
+  return (partes.join(" - ") || "Empleado").toLocaleUpperCase("es-MX");
+}
+
 function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -51,6 +62,7 @@ export default function Home() {
   const [zlx03Status, setZlx03Status] = useState("");
   const [materialReload, setMaterialReload] = useState(0);
   const [modal, setModal] = useState(null);
+  const [confirmarFoto, setConfirmarFoto] = useState(null);
   const acceptProgress = useRef(false);
   const [view, setView] = useState("inicio");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -189,15 +201,36 @@ export default function Home() {
     };
   }, [modal?.origen]);
 
+  useEffect(() => {
+    if (!confirmarFoto) return undefined;
+    function onKey(event) {
+      if (event.key === "Escape") setConfirmarFoto(null);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirmarFoto]);
+
+  function aceptarFoto() {
+    const accion = confirmarFoto;
+    setConfirmarFoto(null);
+    if (accion === "MB52") {
+      subir("MB52", "/api/consultaMB52", setMb52Loading, setMb52Loaded, setMb52Status);
+    } else if (accion === "ZLX03") {
+      subir("ZLX03", "/api/consultaZLX03", setZlx03Loading, setZlx03Loaded, setZlx03Status);
+    } else if (accion === "limpiar") {
+      limpiarFoto();
+    }
+  }
+
   async function subir(origen, url, setLoading, setLoaded, setStatus) {
     setLoading(true);
     setStatus("");
     acceptProgress.current = false;
     setModal({
       origen,
-      title: `Cargando ${origen}`,
+      title: "Cargando foto",
       percent: 0,
-      label: "Iniciando consulta",
+      label: "Cargando...",
     });
 
     try {
@@ -217,13 +250,8 @@ export default function Home() {
         current ? { ...current, percent: 100, label: "Listo" } : current,
       );
       const inserted = Number(data.inserted) || 0;
-      const destino = data.inventario?.nombre ? ` en ${data.inventario.nombre}` : "";
-      const partial = data.truncated
-        ? " La consulta llegó truncada, así que la tabla tiene solo esa parte."
-        : "";
-      setStatus(
-        `Se agregaron ${inserted.toLocaleString("es-MX")} registros de ${origen}${destino}.${partial}`,
-      );
+      const partial = data.truncated ? " La consulta llegó incompleta." : "";
+      setStatus(`Listo: ${inserted.toLocaleString("es-MX")} registros.${partial}`);
       setMaterialReload((current) => current + 1);
       await wait(500);
     } catch (error) {
@@ -240,9 +268,9 @@ export default function Home() {
     acceptProgress.current = false;
     setModal({
       origen: "limpiar",
-      title: "Limpiando material",
+      title: "Limpiando foto",
       percent: 10,
-      label: "Vaciando la tabla",
+      label: "Limpiando...",
     });
 
     try {
@@ -262,7 +290,7 @@ export default function Home() {
       setMaterialReload((current) => current + 1);
       setModal((current) =>
         current
-          ? { ...current, percent: 100, label: "Botones habilitados" }
+          ? { ...current, percent: 100, label: "Listo" }
           : current,
       );
       await wait(400);
@@ -282,10 +310,41 @@ export default function Home() {
     { id: "capturar", label: "Capturar" },
     { id: "auditar", label: "Auditar", audit: true },
     { id: "inventarios", label: "Inventarios", admin: true },
-    { id: "consulta", label: "Consulta Capturas", admin: true },
     { id: "cargar", label: "Cargar foto", admin: true },
+    { id: "consulta", label: "Consulta Capturas", admin: true },
     { id: "reporte", label: "Reporte", admin: true },
   ];
+  const navegacion = menu.filter((item) => !item.admin);
+  const administracion = menu.filter((item) => item.admin);
+
+  function botonMenu(item) {
+    return (
+      <button
+        key={item.id}
+        type="button"
+        className={
+          `${styles.navButton} ${
+            view === item.id ? styles.navButtonActive : ""
+          } ${item.audit && !canAudit ? styles.navButtonDisabled : ""}`
+        }
+        onClick={() => {
+          if (item.admin && !canAdmin) return;
+          if (!item.audit || canAudit) abrirVista(item.id);
+        }}
+        disabled={item.audit && !canAudit}
+        title={
+          item.audit && !canAudit
+            ? "No tiene permiso para acceder a esta función"
+            : ""
+        }
+      >
+        <span className={styles.navIcon} aria-hidden="true">
+          <NavIcon name={item.id} />
+        </span>
+        {item.label}
+      </button>
+    );
+  }
 
   function entrar(empleado) {
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(empleado));
@@ -337,15 +396,18 @@ export default function Home() {
             <path fill="currentColor" d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z" />
           </svg>
         </button>
-        <span className={styles.topTitle}>Dashboard</span>
-        <div className={styles.session}>
-          <span>
-            {canAdmin ? user.emp_alias || "Admin" : `ID: ${user.emp_id}`}
-          </span>
-          <button type="button" onClick={salir}>
-            Salir
-          </button>
-        </div>
+        <span className={styles.sessionName} title={nombreSesion(user)}>
+          {nombreSesion(user)}
+        </span>
+        <button type="button" className={styles.logoutButton} onClick={salir}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5-5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"
+            />
+          </svg>
+          Salir
+        </button>
       </header>
 
       <div className={styles.layout}>
@@ -360,32 +422,13 @@ export default function Home() {
             <img src="/tristone.png" alt="Tristone" />
           </div>
           <p className={styles.navLabel}>Navegación</p>
-          {menu.filter((item) => !item.admin || canAdmin).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={
-                `${styles.navButton} ${
-                  view === item.id ? styles.navButtonActive : ""
-                } ${item.audit && !canAudit ? styles.navButtonDisabled : ""}`
-              }
-              onClick={() => {
-                if (item.admin && !canAdmin) return;
-                if (!item.audit || canAudit) abrirVista(item.id);
-              }}
-              disabled={item.audit && !canAudit}
-              title={
-                item.audit && !canAudit
-                  ? "No tiene permiso para acceder a esta función"
-                  : ""
-              }
-            >
-              <span className={styles.navIcon} aria-hidden="true">
-                <NavIcon name={item.id} />
-              </span>
-              {item.label}
-            </button>
-          ))}
+          {navegacion.map(botonMenu)}
+          {canAdmin && (
+            <>
+              <p className={styles.navLabelAdmin}>Administrador</p>
+              {administracion.map(botonMenu)}
+            </>
+          )}
         </aside>
 
         <main className={styles.content}>
@@ -484,67 +527,67 @@ export default function Home() {
           {view === "reporte" && canAdmin && <Reporte />}
 
           {view === "cargar" && canAdmin && (
-            <section className={styles.consulta}>
-              <h1 className={styles.dashTitle}>Cargar foto</h1>
-              <p className={styles.dashHint}>
-                La foto se guarda en el inventario activo.
-              </p>
-              {activoListo && (
-                <p className={activo ? styles.activoBanner : styles.activoBannerOff}>
-                  {activo
-                    ? `Foto del inventario: ${activo.nombre}`
-                    : "No hay un inventario activo. Actívelo antes de cargar la foto."}
-                </p>
-              )}
-              <div className={styles.ctas}>
-                <button
-                  type="button"
-                  className={styles.primary}
-                  onClick={() =>
-                    subir(
-                      "MB52",
-                      "/api/consultaMB52",
-                      setMb52Loading,
-                      setMb52Loaded,
-                      setMb52Status,
-                    )
-                  }
-                  disabled={busy || !cargasReady || mb52Loaded || !activo}
-                >
-                  {mb52Loaded
-                    ? "MB52 cargado"
-                    : mb52Loading
-                      ? "Subiendo MB52..."
-                      : "Subir MB52"}
-                </button>
-                <button
-                  type="button"
-                  className={styles.secondary}
-                  onClick={() =>
-                    subir(
-                      "ZLX03",
-                      "/api/consultaZLX03",
-                      setZlx03Loading,
-                      setZlx03Loaded,
-                      setZlx03Status,
-                    )
-                  }
-                  disabled={busy || !cargasReady || zlx03Loaded || !activo}
-                >
-                  {zlx03Loaded
-                    ? "ZLX03 cargado"
-                    : zlx03Loading
-                      ? "Subiendo ZLX03..."
-                      : "Subir ZLX03"}
-                </button>
-                <button
-                  type="button"
-                  className={styles.danger}
-                  onClick={limpiarFoto}
-                  disabled={busy || !cargasReady || !activo}
-                >
-                  {cleaning ? "Limpiando..." : "Limpiar foto"}
-                </button>
+            <section className={styles.inventarios}>
+              <h1>Cargar foto</h1>
+              <div className={styles.fotoBarra}>
+                <span className={styles.fotoNombre}>
+                  {activoListo
+                    ? activo?.nombre || "Sin inventario activo"
+                    : "Cargando..."}
+                </span>
+                <div className={styles.fotoAcciones}>
+                  <button
+                    type="button"
+                    className={mb52Loaded ? styles.fotoBotonListo : styles.fotoBoton}
+                    onClick={() => setConfirmarFoto("MB52")}
+                    disabled={busy || !cargasReady || mb52Loaded || !activo}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        fill="currentColor"
+                        d={
+                          mb52Loaded
+                            ? "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"
+                            : "M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"
+                        }
+                      />
+                    </svg>
+                    {mb52Loaded ? "MB52 listo" : mb52Loading ? "Subiendo..." : "MB52"}
+                  </button>
+                  <button
+                    type="button"
+                    className={zlx03Loaded ? styles.fotoBotonListo : styles.fotoBoton}
+                    onClick={() => setConfirmarFoto("ZLX03")}
+                    disabled={busy || !cargasReady || zlx03Loaded || !activo}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        fill="currentColor"
+                        d={
+                          zlx03Loaded
+                            ? "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"
+                            : "M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"
+                        }
+                      />
+                    </svg>
+                    {zlx03Loaded ? "ZLX03 listo" : zlx03Loading ? "Subiendo..." : "ZLX03"}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.fotoLimpiar}
+                    aria-label="Limpiar foto"
+                    title="Limpiar foto"
+                    onClick={() => setConfirmarFoto("limpiar")}
+                    disabled={busy || !cargasReady || !activo}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        fill="currentColor"
+                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                      />
+                    </svg>
+                  </button>
+                </div>
               </div>
 
               {(mb52Status || zlx03Status) && (
@@ -562,6 +605,52 @@ export default function Home() {
           )}
         </main>
       </div>
+
+      {confirmarFoto && (
+        <div
+          className={styles.overlay}
+          onClick={() => setConfirmarFoto(null)}
+        >
+          <div
+            className={
+              confirmarFoto === "limpiar"
+                ? `${styles.dialog} ${styles.dialogDanger}`
+                : styles.dialog
+            }
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="foto-confirm-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="foto-confirm-title">
+              {confirmarFoto === "limpiar" ? "Limpiar foto" : "Cargar foto"}
+            </h2>
+            <p>
+              {confirmarFoto === "limpiar"
+                ? `¿Estás seguro que quieres limpiar la foto de ${activo?.nombre || "este inventario"}?`
+                : `¿Estás seguro que quieres cargar ${confirmarFoto} en ${activo?.nombre || "este inventario"}?`}
+            </p>
+            <div className={styles.confirmActions}>
+              <button
+                type="button"
+                className={styles.confirmCancel}
+                onClick={() => setConfirmarFoto(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className={
+                  confirmarFoto === "limpiar" ? styles.confirmDanger : styles.confirmOk
+                }
+                onClick={aceptarFoto}
+              >
+                {confirmarFoto === "limpiar" ? "Limpiar" : "Cargar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {modal && (
         <div

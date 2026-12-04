@@ -245,6 +245,48 @@ export async function crearInventario(nombreRaw) {
   }
 }
 
+export async function editarInventario(inventarioId, nombreRaw) {
+  const id = Number(inventarioId);
+  const nombre = nombreSeguro(nombreRaw);
+  if (!Number.isInteger(id) || id <= 0) {
+    const error = new Error("Seleccione un inventario");
+    error.status = 400;
+    throw error;
+  }
+  if (!nombre) {
+    const error = new Error("Escriba un nombre de 3 a 80 caracteres");
+    error.status = 400;
+    throw error;
+  }
+
+  await asegurarInventarios();
+  const [found] = await inventario.query(
+    "SELECT inventario_id, nombre FROM inventarios WHERE inventario_id = ? LIMIT 1",
+    [id],
+  );
+  if (!found[0]) {
+    const error = new Error("Ese inventario no existe");
+    error.status = 404;
+    throw error;
+  }
+  if (found[0].nombre === nombre) return found[0];
+
+  try {
+    await inventario.query("UPDATE inventarios SET nombre = ? WHERE inventario_id = ?", [
+      nombre,
+      id,
+    ]);
+    return { ...found[0], nombre };
+  } catch (error) {
+    if (error?.code === "ER_DUP_ENTRY") {
+      const duplicate = new Error("Ya existe un inventario con ese nombre");
+      duplicate.status = 409;
+      throw duplicate;
+    }
+    throw error;
+  }
+}
+
 export async function activarInventario(inventarioId) {
   const id = Number(inventarioId);
   if (!Number.isInteger(id) || id <= 0) {
@@ -273,6 +315,42 @@ export async function activarInventario(inventarioId) {
     );
     await connection.commit();
     return { ...found[0], activo: true };
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+export async function eliminarInventario(inventarioId) {
+  const id = Number(inventarioId);
+  if (!Number.isInteger(id) || id <= 0) {
+    const error = new Error("Seleccione un inventario");
+    error.status = 400;
+    throw error;
+  }
+
+  await asegurarInventarios();
+  const connection = await inventario.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [found] = await connection.query(
+      "SELECT inventario_id, nombre FROM inventarios WHERE inventario_id = ? LIMIT 1",
+      [id],
+    );
+    if (!found[0]) {
+      const error = new Error("Ese inventario no existe");
+      error.status = 404;
+      throw error;
+    }
+    await connection.query("DELETE FROM captura WHERE inventario_id = ?", [id]);
+    await connection.query("DELETE FROM material WHERE inventario_id = ?", [id]);
+    await connection.query("DELETE FROM carga WHERE inventario_id = ?", [id]);
+    await connection.query("DELETE FROM auditoria WHERE inventario_id = ?", [id]);
+    await connection.query("DELETE FROM inventarios WHERE inventario_id = ?", [id]);
+    await connection.commit();
+    return found[0];
   } catch (error) {
     await connection.rollback();
     throw error;
